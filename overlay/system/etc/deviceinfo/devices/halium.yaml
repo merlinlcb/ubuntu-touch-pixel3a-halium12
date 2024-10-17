@@ -1,0 +1,39 @@
+sargo:
+  Vendor: Google
+  PrettyName: Pixel 3a
+  DeviceType: phone
+  GridUnit: 25
+  SupportedOrientations:
+    - Portrait
+    - Landscape
+    - InvertedLandscape
+  MirAndroidPlatformClientEglFlush:
+    - "all"
+  MirAndroidPlatformServerEglSync:
+    - false
+  MirAndroidPlatformServerPartialUpdates:
+    - false
+  XwaylandShm:
+    - true
+  OfonoPlugin: binder
+  OfonoImplementsIms: true
+
+bonito:
+  Vendor: Google
+  PrettyName: Pixel 3a XL
+  DeviceType: phone
+  GridUnit: 25
+  SupportedOrientations:
+    - Portrait
+    - Landscape
+    - InvertedLandscape
+  MirAndroidPlatformClientEglFlush:
+    - "all"
+  MirAndroidPlatformServerEglSync:
+    - false
+  MirAndroidPlatformServerPartialUpdates:
+    - false
+  XwaylandShm:
+    - true
+  OfonoPlugin: binder
+  OfonoImplementsIms: true
