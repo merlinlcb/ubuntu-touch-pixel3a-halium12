@@ -1,5 +1,7 @@
 #!/bin/sh
 
+chmod 444 /proc/cmdline
+
 if [ -d /home/phablet/.cache/gstreamer-1.0 ]; then
     rm -rf /home/phablet/.cache/gstreamer-1.0
 fi
