@@ -15,7 +15,7 @@ sargo:
     - false
   XwaylandShm:
     - true
-  PulseaudioModulesDroid_ExtraCardArgs: "rate=48000"
+  PulseaudioModulesDroid_ExtraCardArgs: "rate=48000 use_legacy_stream_set_parameters=true"
   OfonoPlugin: binder
   OfonoImplementsIms: true
 
@@ -36,6 +36,6 @@ bonito:
     - false
   XwaylandShm:
     - true
-  PulseaudioModulesDroid_ExtraCardArgs: "rate=48000"
+  PulseaudioModulesDroid_ExtraCardArgs: "rate=48000 use_legacy_stream_set_parameters=true"
   OfonoPlugin: binder
   OfonoImplementsIms: true
