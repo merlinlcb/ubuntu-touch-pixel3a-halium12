@@ -1,0 +1,104 @@
+From bb05c6c3bd7eaa9e233331c8133e3b30f9620bd4 Mon Sep 17 00:00:00 2001
+From: merlin <merlinlcb@merlinlcb.com>
+Date: Fri, 27 Nov 2026 20:25:35 -0700
+Subject: [PATCH 2/2] hidl: register googleext IRadioExtIndication so qcrild's
+ V1_2 indication slot is non-NULL (fixes SIGSEGV at VoLTE call end)
+
+---
+ debian/changelog               |  8 ++++++--
+ src/qti_radio_ext_hidl.c       | 36 +++++++++++++++++++++++++++++++++-
+ src/qti_radio_ext_hidl_types.h |  1 +
+ 3 files changed, 42 insertions(+), 3 deletions(-)
+
+diff --git a/debian/changelog b/debian/changelog
+index 81e348b..5578f83 100644
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,5 +1,9 @@
+-ofono-binder-plugin-ext-qti (0.0.1-0ubports1) UNRELEASED; urgency=medium
++ofono-binder-plugin-ext-qti (0.0.1-0ubports1+merlinims1) noble; urgency=medium
+ 
++  [ Marius Gripsgard ]
+   * Add initial packaging for Ubuntu Touch.
+ 
+- -- Marius Gripsgard <mariogrip@debian.org>  Sun, 13 Oct 2024 19:02:16 +0200
++  [ root ]
++  * advertise full IImsRadio callback interface chain
++
++ -- root <root@cd7b5375fa2e>  Sat, 28 Nov 2026 03:05:00 +0000
+diff --git a/src/qti_radio_ext_hidl.c b/src/qti_radio_ext_hidl.c
+index a3db8a4..b7d48a6 100644
+--- a/src/qti_radio_ext_hidl.c
++++ b/src/qti_radio_ext_hidl.c
+@@ -461,6 +461,24 @@ qti_radio_ext_hidl_handle_indication(
+     guint code,
+     const GBinderReader* args)
+ {
++    if (g_str_equal(iface, QTI_GOOGLEEXT_RADIO_EXT_INDICATION)) {
++        /*
++         * HIDL codes are cumulative across minor versions, and qcrild sends
++         * everything through this proxy tagged with the googleext name.
++         */
++        if (qti_radio_ext_hidl_handle_indication(self,
++                QTI_RADIO_INDICATION_1_2, code, args) ||
++            qti_radio_ext_hidl_handle_indication(self,
++                QTI_RADIO_INDICATION_1_1, code, args) ||
++            qti_radio_ext_hidl_handle_indication(self,
++                QTI_RADIO_INDICATION_1_0, code, args)) {
++            return TRUE;
++        }
++        /* onCallQualityChanged() etc: acknowledge and ignore */
++        DBG("%s: ignoring googleext indication %u", self->slot, code);
++        return TRUE;
++    }
++
+     if (g_str_equal(iface, QTI_RADIO_INDICATION_1_0)) {
+         switch(code) {
+         case QTI_RADIO_IND_REG_STATE_INDICATION:
+@@ -822,6 +840,20 @@ static const char* const qti_radio_response_chain[] = {
+     NULL
+ };
+ 
++static const char* const qti_radio_indication_chain_ext[] = {
++    /*
++     * Google's Pixel IMS extension. qcrild (Pixel 3a, Android 12) stores
++     * castFrom<IRadioExtIndication>(indication) as its "V1_2" indication
++     * callback and calls onCallQualityChanged() on it at the end of every
++     * VoLTE call WITHOUT a NULL check, so it must be in our chain.
++     */
++    QTI_GOOGLEEXT_RADIO_EXT_INDICATION,
++    QTI_RADIO_INDICATION_1_2,
++    QTI_RADIO_INDICATION_1_1,
++    QTI_RADIO_INDICATION_1_0,
++    NULL
++};
++
+ static const char* const qti_radio_indication_chain[] = {
+     QTI_RADIO_INDICATION_1_2,
+     QTI_RADIO_INDICATION_1_1,
+@@ -857,7 +889,9 @@ qti_radio_ext_hidl_set_callback(
+     self->response = gbinder_servicemanager_new_local_object2(sm,
+         qti_radio_response_chain + off, qti_radio_ext_response, self);
+     self->indication = gbinder_servicemanager_new_local_object2(sm,
+-        qti_radio_indication_chain + off, qti_radio_ext_indication, self);
++        (desc->version == QTI_RADIO_INTERFACE_1_2) ?
++        qti_radio_indication_chain_ext : (qti_radio_indication_chain + off),
++        qti_radio_ext_indication, self);
+     req = gbinder_client_new_request2(self->client, code);
+     gbinder_local_request_init_writer(req, &writer);
+     gbinder_writer_append_local_object(&writer, self->response);
+diff --git a/src/qti_radio_ext_hidl_types.h b/src/qti_radio_ext_hidl_types.h
+index a3f6766..b696720 100644
+--- a/src/qti_radio_ext_hidl_types.h
++++ b/src/qti_radio_ext_hidl_types.h
+@@ -55,6 +55,7 @@ typedef enum qti_radio_interface {
+ #define QTI_RADIO_INDICATION_1_0        QTI_RADIO_IFACE_1_0(QTI_RADIO_INDICATION_IFACE)
+ #define QTI_RADIO_INDICATION_1_1        QTI_RADIO_IFACE_1_1(QTI_RADIO_INDICATION_IFACE)
+ #define QTI_RADIO_INDICATION_1_2        QTI_RADIO_IFACE_1_2(QTI_RADIO_INDICATION_IFACE)
++#define QTI_GOOGLEEXT_RADIO_EXT_INDICATION "vendor.qti.googleext.imsext@1.0::IRadioExtIndication"
+ 
+ #define QTI_RADIO_REQ_LAST_1_0          40
+ #define QTI_RADIO_REQ_LAST_1_1          41
+-- 
+2.56.0
+

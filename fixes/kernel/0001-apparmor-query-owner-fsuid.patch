@@ -1,0 +1,28 @@
+From: merlinlcb <merlinlcb@merlinlcb.com>
+Subject: [PATCH] apparmor: use the caller's fsuid for owner rules in profile queries
+
+profile_query_cb() built its path condition with uid 0, so "owner" rules never matched
+for queries made on behalf of an unprivileged process. On Ubuntu Touch this made
+content-hub refuse every app-to-app file transfer ("Failed to charge items"), e.g.
+attaching a photo to an MMS.
+---
+diff --git a/security/apparmor/apparmorfs.c b/security/apparmor/apparmorfs.c
+index 5c07e57da..af4c1055f 100644
+--- a/security/apparmor/apparmorfs.c
++++ b/security/apparmor/apparmorfs.c
+@@ -330,7 +330,14 @@ static void profile_query_cb(struct aa_profile *profile, struct aa_perms *perms,
+ 					 match_str + 1, match_len - 1);
+ 		tmp = nullperms;
+ 		if (state) {
+-			struct path_cond cond = { };
++			/*
++			 * Evaluate "owner" rules as if the querying task owns the
++			 * file. Userspace mediators (lomiri-content-hub) run as the
++			 * same user as the confined app and query on its behalf; with
++			 * uid 0 every owner-only rule (app cache/runtime dirs) is
++			 * reported as denied and all content transfers abort.
++			 */
++			struct path_cond cond = { .uid = current_fsuid() };
+ 			tmp = aa_compute_fperms(dfa, state, &cond);
+ 		}
+ 	} else if (profile->policy.dfa) {

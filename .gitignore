@@ -2,3 +2,9 @@ build/
 out/
 tmp/
 ramdisk-recovery/
+rootfs-additions-built/
+24.04-1.x-overlay/
+images/
+workdir/
+ota/
+extras-out/

@@ -1,0 +1,11 @@
+[Unit]
+Description=Pixel 3a: prefer LTE (the modem has no 5G)
+After=ofono.service
+Wants=ofono.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/sargo/lte-preference
+
+[Install]
+WantedBy=multi-user.target

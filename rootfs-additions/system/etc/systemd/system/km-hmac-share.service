@@ -1,0 +1,15 @@
+[Unit]
+Description=Keymaster HMAC key agreement and fingerprint HAL start (Halium 12 has no keystore2)
+After=lxc-android-config.service
+Requires=lxc-android-config.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/km-hmac-share android.hardware.keymaster@4.0::IKeymasterDevice/default android.hardware.keymaster@4.1::IKeymasterDevice/strongbox
+ExecStartPost=/usr/bin/lxc-attach -n android -- /system/bin/setprop ctl.restart vendor.fps_hal
+ExecStartPost=/bin/sleep 3
+ExecStartPost=/bin/systemctl --no-block restart biometryd.service
+
+[Install]
+WantedBy=multi-user.target

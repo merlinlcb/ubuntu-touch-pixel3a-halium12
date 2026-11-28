@@ -1,0 +1,21 @@
+#!/bin/sh
+# The Pixel 3a has no 5G modem, but ofono defaults the radio technology preference to "nr"
+# on this port, which leaves the phone "searching". Switch it to "lte" once per modem.
+for i in $(seq 1 120); do
+    modem=$(dbus-send --system --print-reply --dest=org.ofono / org.ofono.Manager.GetModems 2>/dev/null |
+            sed -n 's/.*object path "\(\/[^"]*\)".*/\1/p' | head -n1)
+    [ -n "$modem" ] && break
+    sleep 2
+done
+[ -n "$modem" ] || exit 0
+for i in $(seq 1 60); do
+    pref=$(dbus-send --system --print-reply --dest=org.ofono "$modem" org.ofono.RadioSettings.GetProperties 2>/dev/null |
+           grep -A1 '"TechnologyPreference"' | sed -n 's/.*string "\([^"]*\)".*/\1/p')
+    [ -n "$pref" ] && break
+    sleep 2
+done
+if [ "$pref" = "nr" ] || [ "$pref" = "any" ]; then
+    dbus-send --system --print-reply --dest=org.ofono "$modem" org.ofono.RadioSettings.SetProperty \
+        string:TechnologyPreference variant:string:lte >/dev/null
+fi
+exit 0
